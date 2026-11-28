@@ -8,11 +8,24 @@ function getMonthKey() {
   return new Date().toISOString().slice(0, 7);
 }
 
+function cloneDefaultMissions() {
+  return JSON.parse(JSON.stringify(MISSIONS_BY_AREA));
+}
+
 function loadState() {
   const raw = localStorage.getItem(STORAGE_KEY);
-  if (raw) return JSON.parse(raw);
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    return {
+      areas: parsed.areas || INITIAL_AREAS.map((a, idx) => ({ ...a, rank: idx + 1 })),
+      missions: parsed.missions || cloneDefaultMissions(),
+      logs: parsed.logs || [],
+      monthHistory: parsed.monthHistory || []
+    };
+  }
   return {
     areas: INITIAL_AREAS.map((a, idx) => ({ ...a, rank: idx + 1 })),
+    missions: cloneDefaultMissions(),
     logs: [],
     monthHistory: []
   };
@@ -39,6 +52,45 @@ function addMissionLog(areaId, missionIndex, minutes) {
     points: area.basePoints
   });
 
+  saveState();
+  render();
+}
+
+function subtractFiveMinutes(areaId) {
+  const month = getMonthKey();
+  const monthAreaLogs = state.logs.filter((l) => l.month === month && l.areaId === areaId);
+  const currentMinutes = monthAreaLogs.reduce((acc, item) => acc + item.minutes, 0);
+
+  if (currentMinutes <= 0) return;
+
+  const deduction = Math.min(5, currentMinutes);
+
+  // Busca el último registro del área en el mes actual para descontar sin alterar conteo de misiones
+  for (let i = state.logs.length - 1; i >= 0; i--) {
+    const item = state.logs[i];
+    if (item.month === month && item.areaId === areaId && item.minutes > 0) {
+      const removeFromItem = Math.min(deduction, item.minutes);
+      item.minutes -= removeFromItem;
+      break;
+    }
+  }
+
+  saveState();
+  render();
+}
+
+function editMissionText(areaId, missionIndex) {
+  if (!state.missions[areaId]) {
+    state.missions[areaId] = [...(MISSIONS_BY_AREA[areaId] || [])];
+  }
+  const currentText = state.missions[areaId][missionIndex] || "";
+  const updated = prompt("Editar misión:", currentText);
+
+  if (updated === null) return;
+  const trimmed = updated.trim();
+  if (!trimmed) return;
+
+  state.missions[areaId][missionIndex] = trimmed;
   saveState();
   render();
 }
@@ -133,16 +185,19 @@ function render() {
     const mCount = mLogs.length;
     const mMins = mLogs.reduce((sum, l) => sum + l.minutes, 0);
     const iim = mCount * 10 + mMins;
+    const areaMissions = (state.missions && state.missions[area.id]) || MISSIONS_BY_AREA[area.id] || [];
 
     const card = document.createElement("article");
     card.className = `area-card ${isDoneToday ? "done-today" : ""}`;
 
-    const missionsHtml = (MISSIONS_BY_AREA[area.id] || [])
+    const missionsHtml = areaMissions
       .map(
         (mText, mIdx) => `
         <div class="mission-item">
           <span class="mission-text">${mIdx + 1}. ${mText}</span>
+          <button class="edit-btn" title="Editar misión" onclick="editMissionText('${area.id}', ${mIdx})">✎</button>
           <div class="time-btns">
+            <button class="time-btn time-btn-minus" title="Restar 5 min del mes" onclick="subtractFiveMinutes('${area.id}')">-5m</button>
             <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 5)">+5m</button>
             <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 15)">+15m</button>
             <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 30)">+30m</button>
@@ -184,7 +239,13 @@ document.getElementById("importInput").addEventListener("change", (e) => {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
-    state = JSON.parse(reader.result);
+    const imported = JSON.parse(reader.result);
+    state = {
+      areas: imported.areas || INITIAL_AREAS.map((a, idx) => ({ ...a, rank: idx + 1 })),
+      missions: imported.missions || cloneDefaultMissions(),
+      logs: imported.logs || [],
+      monthHistory: imported.monthHistory || []
+    };
     saveState();
     render();
   };
