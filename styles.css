@@ -155,3 +155,20 @@ h1 { margin: 0; font-size: 1.4rem; letter-spacing: 0.5px; }
   border-color: var(--border);
   background: #0f141a;
 }
+.inline-edit-input {
+  flex: 1;
+  min-width: 120px;
+  background: #0b0e11;
+  color: var(--text);
+  border: 1px solid var(--green);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.82rem;
+  outline: none;
+}
+
+.save-btn {
+  color: var(--green);
+  border-color: rgba(16, 185, 129, 0.5);
+  font-weight: 600;
+}
