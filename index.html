@@ -1,1 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control Personal · 11 Áreas</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>CONTROL PERSONAL</h1>
+      <p class="subtitle">11 Áreas · Presencia Diaria + Prioridad por Tiempo</p>
+    </div>
+    <div class="header-actions">
+      <button id="closeMonthBtn" class="btn btn-accent">Cerrar Mes / Recalcular</button>
+      <button id="exportBtn" class="btn">Exportar JSON</button>
+      <label class="btn">
+        Importar JSON
+        <input type="file" id="importInput" accept=".json" hidden />
+      </label>
+    </div>
+  </header>
 
+  <section class="hud">
+    <div class="hud-card">
+      <span class="hud-label">Áreas Hoy</span>
+      <strong id="areasTodayCount">0 / 11</strong>
+    </div>
+    <div class="hud-card">
+      <span class="hud-label">Puntos Hoy</span>
+      <strong id="pointsTodayCount">0 PTS</strong>
+    </div>
+    <div class="hud-card">
+      <span class="hud-label">Racha 11/11</span>
+      <strong id="streakCount">0 días</strong>
+    </div>
+    <div class="hud-card">
+      <span class="hud-label">Tiempo Mes Actual</span>
+      <strong id="monthTimeCount">0m</strong>
+    </div>
+  </section>
+
+  <main id="areasContainer" class="areas-grid"></main>
+
+  <script src="missions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
