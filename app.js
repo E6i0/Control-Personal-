@@ -1,4 +1,5 @@
 const STORAGE_KEY = "control_personal_11_areas_v1";
+let editingMissionKey = null; // Formato: "areaId::missionIndex"
 
 function getTodayKey() {
   return new Date().toISOString().slice(0, 10);
@@ -63,15 +64,14 @@ function subtractFiveMinutes(areaId) {
 
   if (currentMinutes <= 0) return;
 
-  const deduction = Math.min(5, currentMinutes);
+  let remainingToDeduct = Math.min(5, currentMinutes);
 
-  // Busca el último registro del área en el mes actual para descontar sin alterar conteo de misiones
-  for (let i = state.logs.length - 1; i >= 0; i--) {
+  for (let i = state.logs.length - 1; i >= 0 && remainingToDeduct > 0; i--) {
     const item = state.logs[i];
     if (item.month === month && item.areaId === areaId && item.minutes > 0) {
-      const removeFromItem = Math.min(deduction, item.minutes);
+      const removeFromItem = Math.min(remainingToDeduct, item.minutes);
       item.minutes -= removeFromItem;
-      break;
+      remainingToDeduct -= removeFromItem;
     }
   }
 
@@ -79,20 +79,45 @@ function subtractFiveMinutes(areaId) {
   render();
 }
 
-function editMissionText(areaId, missionIndex) {
+function startEditingMission(areaId, missionIndex) {
+  editingMissionKey = `${areaId}::${missionIndex}`;
+  render();
+  const input = document.getElementById("inlineMissionInput");
+  if (input) {
+    input.focus();
+    input.select();
+  }
+}
+
+function cancelEditingMission() {
+  editingMissionKey = null;
+  render();
+}
+
+function saveEditedMission(areaId, missionIndex) {
+  const input = document.getElementById("inlineMissionInput");
+  if (!input) return;
+
+  const trimmed = input.value.trim();
+  if (!trimmed) return;
+
   if (!state.missions[areaId]) {
     state.missions[areaId] = [...(MISSIONS_BY_AREA[areaId] || [])];
   }
-  const currentText = state.missions[areaId][missionIndex] || "";
-  const updated = prompt("Editar misión:", currentText);
-
-  if (updated === null) return;
-  const trimmed = updated.trim();
-  if (!trimmed) return;
 
   state.missions[areaId][missionIndex] = trimmed;
+  editingMissionKey = null;
   saveState();
   render();
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 function recalculateMonthlyPriorities() {
@@ -191,25 +216,46 @@ function render() {
     card.className = `area-card ${isDoneToday ? "done-today" : ""}`;
 
     const missionsHtml = areaMissions
-      .map(
-        (mText, mIdx) => `
-        <div class="mission-item">
-          <span class="mission-text">${mIdx + 1}. ${mText}</span>
-          <button class="edit-btn" title="Editar misión" onclick="editMissionText('${area.id}', ${mIdx})">✎</button>
-          <div class="time-btns">
-            <button class="time-btn time-btn-minus" title="Restar 5 min del mes" onclick="subtractFiveMinutes('${area.id}')">-5m</button>
-            <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 5)">+5m</button>
-            <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 15)">+15m</button>
-            <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 30)">+30m</button>
+      .map((mText, mIdx) => {
+        const currentKey = `${area.id}::${mIdx}`;
+        const isEditing = editingMissionKey === currentKey;
+
+        if (isEditing) {
+          return `
+            <div class="mission-item">
+              <input
+                id="inlineMissionInput"
+                class="inline-edit-input"
+                type="text"
+                value="${escapeHtml(mText)}"
+                onkeydown="if(event.key==='Enter'){saveEditedMission('${area.id}', ${mIdx});}else if(event.key==='Escape'){cancelEditingMission();}"
+              />
+              <div class="time-btns">
+                <button class="time-btn save-btn" onclick="saveEditedMission('${area.id}', ${mIdx})">Guardar</button>
+                <button class="time-btn" onclick="cancelEditingMission()">Cancelar</button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="mission-item">
+            <span class="mission-text">${mIdx + 1}. ${escapeHtml(mText)}</span>
+            <button class="edit-btn" title="Editar misión" onclick="startEditingMission('${area.id}', ${mIdx})">✎</button>
+            <div class="time-btns">
+              <button class="time-btn time-btn-minus" title="Restar 5 min del mes" onclick="subtractFiveMinutes('${area.id}')">-5m</button>
+              <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 5)">+5m</button>
+              <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 15)">+15m</button>
+              <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 30)">+30m</button>
+            </div>
           </div>
-        </div>
-      `
-      )
+        `;
+      })
       .join("");
 
     card.innerHTML = `
       <div class="area-header">
-        <span class="area-title">#${idx + 1} ${area.name}</span>
+        <span class="area-title">#${idx + 1} ${escapeHtml(area.name)}</span>
         <span class="badge-pts">${area.basePoints} PTS</span>
       </div>
       <div class="area-stats">
