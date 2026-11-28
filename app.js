@@ -57,28 +57,6 @@ function addMissionLog(areaId, missionIndex, minutes) {
   render();
 }
 
-function subtractFiveMinutes(areaId) {
-  const month = getMonthKey();
-  const monthAreaLogs = state.logs.filter((l) => l.month === month && l.areaId === areaId);
-  const currentMinutes = monthAreaLogs.reduce((acc, item) => acc + item.minutes, 0);
-
-  if (currentMinutes <= 0) return;
-
-  let remainingToDeduct = Math.min(5, currentMinutes);
-
-  for (let i = state.logs.length - 1; i >= 0 && remainingToDeduct > 0; i--) {
-    const item = state.logs[i];
-    if (item.month === month && item.areaId === areaId && item.minutes > 0) {
-      const removeFromItem = Math.min(remainingToDeduct, item.minutes);
-      item.minutes -= removeFromItem;
-      remainingToDeduct -= removeFromItem;
-    }
-  }
-
-  saveState();
-  render();
-}
-
 function startEditingMission(areaId, missionIndex) {
   editingMissionKey = `${areaId}::${missionIndex}`;
   render();
@@ -243,10 +221,10 @@ function render() {
             <span class="mission-text">${mIdx + 1}. ${escapeHtml(mText)}</span>
             <button class="edit-btn" title="Editar misión" onclick="startEditingMission('${area.id}', ${mIdx})">✎</button>
             <div class="time-btns">
-              <button class="time-btn time-btn-minus" title="Restar 5 min del mes" onclick="subtractFiveMinutes('${area.id}')">-5m</button>
-              <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 5)">+5m</button>
-              <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 15)">+15m</button>
-              <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 30)">+30m</button>
+              <button class="time-btn" title="Micro-misión (<5 min)" onclick="addMissionLog('${area.id}', ${mIdx}, 2)">2m</button>
+              <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 5)">5m</button>
+              <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 15)">15m</button>
+              <button class="time-btn" onclick="addMissionLog('${area.id}', ${mIdx}, 30)">30m</button>
             </div>
           </div>
         `;
